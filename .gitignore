@@ -1,0 +1,9 @@
+/tmp
+/plans
+/app/build
+/build
+/.gradle
+/.kotlin
+/native/target
+/.keystore
+/local.properties

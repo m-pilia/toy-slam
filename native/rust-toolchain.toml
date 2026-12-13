@@ -1,0 +1,6 @@
+# Must match RUST_TOOLCHAIN in container/Containerfile.
+[toolchain]
+channel = "1.100.1"
+targets = ["aarch64-linux-android"]
+components = ["clippy", "rustfmt"]
+profile = "minimal"
