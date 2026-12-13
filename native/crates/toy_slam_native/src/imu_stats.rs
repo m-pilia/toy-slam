@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 use pico_hid::{InputReport, ReportId};
 
 pub const WINDOW_NS: i64 = 1_000_000_000;
+pub const PLOT_WINDOW_NS: i64 = 10_000_000_000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SensorSnapshot {
@@ -37,6 +38,8 @@ struct SensorWindow {
 #[derive(Default)]
 pub struct ImuStats {
     sensors: [SensorWindow; 3],
+    /// (host rx ns, values) of accel and gyro over `PLOT_WINDOW_NS`.
+    history: [VecDeque<(i64, [f32; 3])>; 2],
     /// (host rx ns, host rx − Pico timestamp in ns)
     offsets: VecDeque<(i64, i64)>,
     accepted_reports: u64,
@@ -48,6 +51,15 @@ impl ImuStats {
         let sensor = &mut self.sensors[sensor_index(report.report_id())];
         sensor.latest = Some(report.si_values());
         sensor.reports.push_back((host_rx_ns, report.timestamp_us()));
+        if let Some(history) = self.history.get_mut(sensor_index(report.report_id())) {
+            history.push_back((host_rx_ns, report.si_values().map(|value| value as f32)));
+            while history
+                .front()
+                .is_some_and(|(host_ns, _)| *host_ns <= host_rx_ns - PLOT_WINDOW_NS)
+            {
+                history.pop_front();
+            }
+        }
         self.offsets
             .push_back((host_rx_ns, usb_offset_ns(report.timestamp_us(), host_rx_ns)));
         self.accepted_reports += 1;
@@ -85,6 +97,32 @@ impl ImuStats {
             accepted_reports: self.accepted_reports,
             rejected_reports: self.rejected_reports,
         }
+    }
+
+    /// Accel and gyro over the last `PLOT_WINDOW_NS`, at most `max_points`
+    /// rows of [seconds before `now_ns`, accel xyz, gyro xyz]; each sensor's
+    /// latest value at the row time (decimated by sample count).
+    pub fn plot(&self, now_ns: i64, max_points: usize) -> Vec<[f32; 7]> {
+        let [accel, gyro] = &self.history;
+        let step = accel.len().div_ceil(max_points.max(1)).max(1);
+        let mut gyro_index = 0;
+        let mut rows = Vec::with_capacity(accel.len() / step + 1);
+        for &(host_ns, acc) in accel.iter().step_by(step) {
+            while gyro_index + 1 < gyro.len() && gyro[gyro_index + 1].0 <= host_ns {
+                gyro_index += 1;
+            }
+            let gyr = gyro.get(gyro_index).map_or([f32::NAN; 3], |(_, values)| *values);
+            rows.push([
+                (now_ns - host_ns) as f32 * 1e-9,
+                acc[0],
+                acc[1],
+                acc[2],
+                gyr[0],
+                gyr[1],
+                gyr[2],
+            ]);
+        }
+        rows
     }
 
     fn prune(&mut self, now_ns: i64) {
@@ -188,6 +226,17 @@ mod tests {
         assert!(snapshot.sensors[0].max_gap_ms.is_nan());
         assert!(snapshot.usb_offset_spread_ms.is_nan());
         assert!((snapshot.sensors[0].values[2] - 9.80665).abs() < 1e-9);
+    }
+
+    #[test]
+    fn plot_is_decimated_to_max_points() {
+        let (stats, now_ns) = scripted_stats();
+
+        let rows = stats.plot(now_ns, 50);
+
+        assert!(rows.len() <= 50 && rows.len() >= 40, "{} rows", rows.len());
+        assert!(rows.windows(2).all(|pair| pair[1][0] < pair[0][0]));
+        assert!((rows[0][3] - 9.80665).abs() < 1e-5);
     }
 
     #[test]

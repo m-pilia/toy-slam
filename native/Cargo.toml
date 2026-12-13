@@ -1,6 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/pico_hid", "crates/toy_slam_native"]
+members = [
+    "crates/imu_pipeline",
+    "crates/pico_hid",
+    "crates/slam_core",
+    "crates/toy_slam_cli",
+    "crates/toy_slam_native",
+    "crates/vins_sys",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -9,4 +16,13 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+glam = "=0.34.3"
+imu_pipeline = { path = "crates/imu_pipeline" }
+jpeg-encoder = "=0.7.1"
+log = "=0.4.35"
 pico_hid = { path = "crates/pico_hid" }
+rerun = { version = "=0.46.1", default-features = false, features = ["sdk"] }
+serde_json = "=1.0.157"
+slam_core = { path = "crates/slam_core" }
+vins_sys = { path = "crates/vins_sys" }
+yaml-rust2 = "=0.13.2"

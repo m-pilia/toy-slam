@@ -1,0 +1,18 @@
+[package]
+name = "slam_core"
+description = "toy_slam SLAM session logic shared by the app and the PC CLI"
+version.workspace = true
+edition.workspace = true
+# Links the GPLv3 VINS-Mono port through vins_sys.
+license = "GPL-3.0-or-later"
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+imu_pipeline.workspace = true
+jpeg-encoder.workspace = true
+log.workspace = true
+rerun.workspace = true
+serde_json.workspace = true
+vins_sys.workspace = true
+yaml-rust2.workspace = true

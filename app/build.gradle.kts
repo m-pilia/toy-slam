@@ -5,9 +5,11 @@ plugins {
 
 val minSdkLevel = 31
 val rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
+// brief_k10L6.bin and brief_pattern.yml, shipped as assets.
+val vinsSupportFiles = rootProject.file("native/vins/upstream/support_files")
 
 android {
-    namespace = "toyslam.spike"
+    namespace = "toyslam.slam"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -18,7 +20,7 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "toyslam.spike"
+        applicationId = "toyslam.slam"
         minSdk = minSdkLevel
         targetSdk = 37
         versionCode = 1
@@ -45,7 +47,14 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.directories.add(rustJniLibsDir.get().asFile.path)
+            assets.directories.add(vinsSupportFiles.path)
         }
+    }
+
+    // Copied to filesDir as is on first run; compressing the 58 MB
+    // vocabulary would only slow that down.
+    androidResources {
+        noCompress += listOf("bin", "yml")
     }
 
     compileOptions {
@@ -62,14 +71,24 @@ val cargoNdkBuild = tasks.register<Exec>("cargoNdkBuild") {
         "-t", "arm64-v8a",
         "-P", minSdkLevel.toString(),
         "-o", rustJniLibsDir.get().asFile.path,
+        // libvins_core.so is built against c++_shared.
+        "--link-libcxx-shared",
         "build", "--release", "-p", "toy_slam_native",
     )
     outputs.dir(rustJniLibsDir)
     outputs.upToDateWhen { false }
 }
 
-tasks.named("preBuild") {
+// vins_sys puts libvins_core.so next to the Rust outputs; cargo ndk only
+// copies the cdylib itself.
+val copyVinsCore = tasks.register<Copy>("copyVinsCore") {
     dependsOn(cargoNdkBuild)
+    from(rootProject.file("native/target/aarch64-linux-android/release/libvins_core.so"))
+    into(rustJniLibsDir.map { it.dir("arm64-v8a") })
+}
+
+tasks.named("preBuild") {
+    dependsOn(cargoNdkBuild, copyVinsCore)
 }
 
 dependencies {

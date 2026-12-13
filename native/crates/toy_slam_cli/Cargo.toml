@@ -1,0 +1,14 @@
+[package]
+name = "toy_slam_cli"
+description = "PC (and adb shell) tool: EuRoC runs, session replay, Kalibr export/import"
+version.workspace = true
+edition.workspace = true
+# Links the GPLv3 VINS-Mono port through slam_core.
+license = "GPL-3.0-or-later"
+publish.workspace = true
+
+[dependencies]
+imu_pipeline.workspace = true
+png = "=0.18.1"
+slam_core.workspace = true
+vins_sys.workspace = true

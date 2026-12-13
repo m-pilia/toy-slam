@@ -1,10 +1,10 @@
-pub mod frame;
+pub mod app;
 pub mod imu_stats;
+pub mod input;
 mod jni_api;
-pub mod recorder;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-// Must match the rerun pin in Cargo.toml.
+// Must match the rerun pin in native/Cargo.toml.
 pub const RERUN_VERSION: &str = "0.46.1";
 
 /// `CLOCK_BOOTTIME`, the clock of `SystemClock.elapsedRealtimeNanos()` and of

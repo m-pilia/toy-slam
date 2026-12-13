@@ -1,0 +1,6 @@
+{
+    global:
+        vins_*;
+    local:
+        *;
+};

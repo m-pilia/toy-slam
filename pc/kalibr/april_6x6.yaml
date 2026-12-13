@@ -1,0 +1,8 @@
+# Kalibr AprilGrid 6×6. Measure the printed (or displayed) target and edit:
+# tagSize is the edge of one black tag in metres, tagSpacing the gap between
+# tags as a fraction of tagSize.
+target_type: aprilgrid
+tagCols: 6
+tagRows: 6
+tagSize: 0.035
+tagSpacing: 0.3

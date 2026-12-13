@@ -47,6 +47,42 @@ RUN curl -fsSL -o /tmp/rustup-init \
     && rm -rf /opt/cargo/registry /opt/cargo/git \
     && chmod -R a+rX /opt/rustup /opt/cargo
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ninja-build python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+# C++ dependencies of native/vins, for Android (arm64-v8a, c++_shared) and the
+# host. Static and position independent, since they end up in libvins_core.so.
+ARG EIGEN_VERSION=3.4.0
+ARG EIGEN_SHA256=8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72
+ARG CERES_VERSION=2.1.0
+ARG CERES_SHA256=ccbd716a93f65d4cb017e3090ae78809e02f5426dce16d0ee2b4f8a4ba2411a8
+ARG OPENCV_VERSION=4.14.0
+ARG OPENCV_SHA256=ee8fb9b30eb60850431b4656447080e3737b56e45719c92b67f245950609f86e
+ARG OPENCV_ANDROID_SHA256=e8cfaf2e51f2e2127a6ede91718d1ef7587f8b6e62db922816e7c33a1f1116a7
+ARG BOOST_VERSION=1.93.0
+ARG BOOST_SHA256=63439228b95bae035ca1c61c3e30fce9d85ffd1adb3ccb759ef99f017b9aa9c2
+ARG EVO_VERSION=1.38.3
+ARG DEPS_ANDROID_PLATFORM=31
+
+ENV DEPS_HOST=/opt/deps/host
+ENV DEPS_ANDROID=/opt/deps/android-arm64
+COPY build_deps.sh /tmp/build_deps.sh
+RUN EIGEN_VERSION=${EIGEN_VERSION} EIGEN_SHA256=${EIGEN_SHA256} \
+        CERES_VERSION=${CERES_VERSION} CERES_SHA256=${CERES_SHA256} \
+        OPENCV_VERSION=${OPENCV_VERSION} OPENCV_SHA256=${OPENCV_SHA256} \
+        OPENCV_ANDROID_SHA256=${OPENCV_ANDROID_SHA256} \
+        BOOST_VERSION=${BOOST_VERSION} BOOST_SHA256=${BOOST_SHA256} \
+        ANDROID_API=${DEPS_ANDROID_PLATFORM} \
+        bash /tmp/build_deps.sh \
+    && rm /tmp/build_deps.sh \
+    && chmod -R a+rX /opt/deps
+
+RUN python3 -m venv /opt/evo \
+    && /opt/evo/bin/pip install --no-cache-dir evo==${EVO_VERSION} \
+    && chmod -R a+rX /opt/evo
+ENV PATH=${PATH}:/opt/evo/bin
+
 # Everything writable lives in the /cache bind mount; the tools above stay
 # read-only for the unprivileged build user.
 ENV HOME=/cache

@@ -1,0 +1,11 @@
+[package]
+name = "vins_sys"
+description = "Bindings to libvins_core (VINS-Mono port in native/vins)"
+version.workspace = true
+edition.workspace = true
+# Links the GPLv3 VINS-Mono port.
+license = "GPL-3.0-or-later"
+publish.workspace = true
+links = "vins_core"
+
+[dependencies]

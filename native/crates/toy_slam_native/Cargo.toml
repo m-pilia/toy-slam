@@ -1,24 +1,25 @@
 [package]
 name = "toy_slam_native"
-description = "JNI library of the toy_slam spike: frame processing, IMU statistics, Rerun recording"
+description = "JNI library of the toy_slam app: inputs, VINS control, UI snapshots, recordings"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# Links the GPLv3 VINS-Mono port through slam_core.
+license = "GPL-3.0-or-later"
 publish.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-pico_hid.workspace = true
+glam.workspace = true
+imu_pipeline.workspace = true
 jni = "=0.22.4"
-jpeg-encoder = "=0.7.1"
 libc = "0.2"
-log = "=0.4.35"
-rerun = { version = "=0.46.1", default-features = false, features = ["sdk"] }
+log.workspace = true
+pico_hid.workspace = true
+serde_json.workspace = true
+slam_core.workspace = true
+vins_sys.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "=0.15.1"
-
-[dev-dependencies]
-jpeg-decoder = "=0.3.2"

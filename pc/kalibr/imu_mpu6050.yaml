@@ -1,0 +1,10 @@
+# pico-imu (MPU6050) noise for kalibr_calibrate_imu_camera. Kalibr wants
+# continuous-time densities; the app's VINS defaults are discrete standard
+# deviations at 200 Hz (acc_n 0.1, gyr_n 0.01, acc_w 0.001, gyr_w 1.0e-4), so
+# noise densities are divided by sqrt(200) and random walks multiplied by it.
+rostopic: /imu0
+update_rate: 200.0
+accelerometer_noise_density: 0.0071
+accelerometer_random_walk: 0.014
+gyroscope_noise_density: 0.00071
+gyroscope_random_walk: 0.0014
